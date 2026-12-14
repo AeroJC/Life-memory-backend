@@ -194,6 +194,7 @@ router.put('/:spaceId/memories/:memoryId', memoryWriteLimiter, validate(updateMe
     data,
     include: { substories: true },
   })
+  invalidateSpaceCache(undefined, req.params.spaceId)
 
   res.json(formatMemory(memory))
 })
