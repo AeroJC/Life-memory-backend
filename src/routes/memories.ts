@@ -41,7 +41,9 @@ async function validateEditPermission(spaceId: string, userId: string) {
 
 const createMemorySchema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
-  date: z.string().optional(),
+  date: z.string({
+    error: ({ input }) => input === undefined ? 'Date is required' : 'Date must be a valid date in YYYY-MM-DD format',
+  }).trim().min(1, 'Date is required').pipe(z.iso.date('Date must be a valid date in YYYY-MM-DD format')),
   story: z.string().trim().min(1, 'Story is required'),
   location: z.string().optional(),
   tags: z.array(z.string()).optional(),

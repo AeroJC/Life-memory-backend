@@ -4,7 +4,6 @@ import cors from 'cors'
 import helmet from 'helmet'
 import compression from 'compression'
 import rateLimit from 'express-rate-limit'
-import { prisma } from './db.js'
 import { logger, generateRequestId } from './logger.js'
 import authRoutes from './routes/auth.js'
 import spaceRoutes from './routes/spaces.js'
@@ -13,6 +12,7 @@ import onThisDayRoutes from './routes/onThisDay.js'
 import notificationRoutes from './routes/notifications.js'
 import feedbackRoutes from './routes/feedback.js'
 import sseRoutes from './routes/sse.js'
+import healthRoutes from './routes/health.js'
 import { sanitizeBody } from './middleware/sanitize.js'
 import { trackError, getErrors, getErrorStats } from './errorTracker.js'
 
@@ -176,15 +176,8 @@ app.get('/api/admin/errors', (req, res) => {
   })
 })
 
-// Health check
-app.get('/api/health', async (_req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', db: 'connected', timestamp: new Date().toISOString() })
-  } catch {
-    res.json({ status: 'ok', db: 'disconnected', timestamp: new Date().toISOString() })
-  }
-})
+// Readiness check: reject traffic while PostgreSQL is unavailable.
+app.use('/api/health', healthRoutes)
 
 // Global error handler — must be last middleware
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -196,5 +189,5 @@ app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
 
 app.listen(PORT, () => {
   logger.info('Server started', { port: PORT })
-  logger.info('Database: PostgreSQL (Neon)')
+  logger.info('Database: PostgreSQL')
 })
